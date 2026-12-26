@@ -1,6 +1,6 @@
 // 태태하 노래방 — 앱 파일을 폰에 담아 두고 거기서 바로 연다(영상은 담지 않음)
 // 담아 둔 것을 먼저 보여 주고, 뒤에서 새 판을 받아 다음에 열 때 쓴다.
-const V = "tth-v3";
+const V = "tth-v4";
 const SHELL = ["./", "index.html", "style.css", "app.js", "songs.js", "manifest.webmanifest",
   "fonts/Jalnan.woff", "img/taeo.jpg", "img/taei.jpg", "img/hajun.jpg", "img/family.jpg", "img/three.jpg",
   "icons/icon-192.png"];

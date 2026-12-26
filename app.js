@@ -359,7 +359,14 @@ function startVideo() {
     // 자동 재생이 막혀 아무 움직임이 없을 때만(광고가 도는 중이면 띄우지 않음)
     if (!sawLoading) $("#tapPlay").hidden = false;
   }, ytPlayerOK ? 5000 : 15000);
+  // 광고가 끝난 뒤 노래가 멈춘 채(시작 전) 있으면 재생을 눌러 준다(유튜브 조작 막대를 숨기면 저절로 안 이어질 때가 있음)
+  clearInterval(nudgeT);
+  nudgeT = setInterval(() => {
+    if (cur !== "player" || startedAt || finishing) { clearInterval(nudgeT); return; }
+    try { const s = yt.getPlayerState(); if (sawLoading && (s === -1 || s === 5)) yt.playVideo(); } catch (e) {}
+  }, 3000);
 }
+let nudgeT = null;
 window.tthLog = [];
 let sawLoading = false;   // 불러오는 중(3)이 한 번이라도 오면 광고·영상이 도는 중 → [눌러서 시작]을 띄우지 않는다
 function onState(ev) {
