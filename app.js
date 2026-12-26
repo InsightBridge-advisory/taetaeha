@@ -251,9 +251,10 @@ async function ytSearch(query, meta) {
   }
   box.innerHTML = `<div class="empty">노래방 영상을 찾는 중…</div>`;
   try {
-    // TJ노래방 공식 채널·금영 'KY ENTERTAINMENT' 판은 다른 앱에서 재생이 막혀 있어(오류 150) 뺀다
+    // TJ노래방 공식 채널·금영 'KY ENTERTAINMENT' 판은 다른 앱에서 재생이 막혀 있어(오류 150)
+    // 앱 안 목록에서는 빼고, 아래쪽에 '유튜브 앱에서 열려요'로 따로 보여 준다
     const BLOCK = /TJ노래방|TJ Karaoke|TJ KARAOKE|KY ENTERTAINMENT/i;
-    const seen = new Set(), list = [];
+    const seen = new Set(), list = [], ext = [];
     const ask = async q => {
       const u = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=25&regionCode=KR&q="
         + encodeURIComponent(q) + "&key=" + encodeURIComponent(apiKey);
@@ -261,22 +262,23 @@ async function ytSearch(query, meta) {
       if (j.error) throw new Error(j.error.message || "검색 오류");
       (j.items || []).forEach(x => {
         if (!x.id || !x.id.videoId || seen.has(x.id.videoId)) return;
-        if (BLOCK.test(x.snippet.channelTitle + " " + x.snippet.title)) return;
         seen.add(x.id.videoId);
-        list.push({ id: x.id.videoId, title: decode(x.snippet.title), ch: decode(x.snippet.channelTitle),
-          th: (x.snippet.thumbnails.medium || x.snippet.thumbnails.default || {}).url || "" });
+        const item = { id: x.id.videoId, title: decode(x.snippet.title), ch: decode(x.snippet.channelTitle),
+          th: (x.snippet.thumbnails.medium || x.snippet.thumbnails.default || {}).url || "" };
+        if (BLOCK.test(x.snippet.channelTitle + " " + x.snippet.title)) { item.ext = true; ext.push(item); }
+        else list.push(item);
       });
     };
     await ask(query + " 노래방");
     if (list.length < 3) await ask(query + " 금영 노래방");
     if (list.length < 3) await ask(query + " MR 가사");
-    list.splice(12);
-    if (list.length) {   // 빈 결과는 기억하지 않는다
-      cache[ckey] = list;
+    const all = list.slice(0, 12).concat(ext.slice(0, 4));
+    if (all.length) {   // 빈 결과는 기억하지 않는다
+      cache[ckey] = all;
       const keys = Object.keys(cache); if (keys.length > 150) delete cache[keys[0]];
       store.set("cache2", cache);
     }
-    renderResults(list);
+    renderResults(all);
   } catch (err) {
     box.innerHTML = `<div class="empty">지금은 찾지 못했어요.<br><small>${esc(err.message)}</small>
       <button class="btn2" id="openYT" style="width:100%">유튜브에서 찾기</button></div>`;
@@ -287,14 +289,30 @@ function renderResults(list) {
   lastResults = list;
   const box = $("#results");
   if (!list.length) { box.innerHTML = `<div class="empty">찾은 노래방 영상이 없어요. 다른 말로 찾아 보세요.</div>`; return; }
-  box.innerHTML = `<div class="res-h">노래방 영상 · 이 앱에서 틀 수 있는 것만 · 누르면 바로 시작</div>` +
-    list.map((x, i) => `<div class="res" data-res="${i}"><div class="th" style="background-image:url('${esc(x.th)}')"></div>
-      <div class="m"><div class="t">${esc(x.title)}</div><div class="a">${esc(x.ch)}</div></div>
-      <button class="star" data-star="${i}" aria-label="애창곡에 넣기">${favs.some(f => f.v === x.id) ? "★" : "☆"}</button></div>`).join("");
+  const row = (x, i) => `<div class="res${x.ext ? " ext" : ""}" data-res="${i}"><div class="th" style="background-image:url('${esc(x.th)}')"></div>
+      <div class="m"><div class="t">${esc(x.title)}</div><div class="a">${esc(x.ch)}</div>${x.ext ? `<span class="ext-tag">유튜브 앱에서 열려요</span>` : ""}</div>
+      <button class="star" data-star="${i}" aria-label="애창곡에 넣기">${favs.some(f => f.v === x.id) ? "★" : "☆"}</button></div>`;
+  const inApp = list.map((x, i) => [x, i]).filter(([x]) => !x.ext), out = list.map((x, i) => [x, i]).filter(([x]) => x.ext);
+  box.innerHTML = (inApp.length ? `<div class="res-h">노래방 영상 · 누르면 앱에서 바로 시작</div>` + inApp.map(([x, i]) => row(x, i)).join("") : "") +
+    (out.length ? `<div class="res-h" style="margin-top:12px">TJ 노래방 등 · 누르면 유튜브 앱에서 열려요</div>` + out.map(([x, i]) => row(x, i)).join("") : "");
 }
+// 앱 안에서 못 트는 영상 → 유튜브 앱(안드로이드는 유튜브 앱으로 바로, 없으면 웹)
+function openYouTube(id) {
+  const web = "https://www.youtube.com/watch?v=" + id;
+  if (/Android/i.test(navigator.userAgent))
+    location.href = `intent://www.youtube.com/watch?v=${id}#Intent;package=com.google.android.youtube;scheme=https;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+  else window.open(web, "_blank");
+}
+let blockedId = null;
+function showBlocked(s, id) {
+  blockedId = id; $("#blockedSong").textContent = s ? `‘${s.t}’ ${s.a ? "· " + s.a : ""}` : "";
+  $("#blocked").hidden = false;
+}
+$("#blockedOpen").addEventListener("click", () => { $("#blocked").hidden = true; if (blockedId) openYouTube(blockedId); });
+$("#blockedClose").addEventListener("click", () => { $("#blocked").hidden = true; });
 function resSong(x) {
-  // 이 영상이 막히면 같은 검색의 다음 영상으로 넘어가게 예비로 붙인다
-  const alt = lastResults.filter(y => y.id !== x.id).slice(0, 3).map(y => y.id);
+  // 이 영상이 막히면 같은 검색의 다음 영상으로 넘어가게 예비로 붙인다(앱 안에서 되는 것만)
+  const alt = lastResults.filter(y => y.id !== x.id && !y.ext).slice(0, 3).map(y => y.id);
   return lastMeta ? { t: lastMeta.t, a: lastMeta.a, v: x.id, alt } : { t: x.title.replace(/\[[^\]]*\]|\([^)]*\)|노래방|TJ|KY|Karaoke|MR/gi, "").replace(/\s+/g, " ").trim().slice(0, 30) || x.title, a: x.ch, v: x.id, alt };
 }
 $("#results").addEventListener("click", e => {
@@ -305,7 +323,10 @@ $("#results").addEventListener("click", e => {
     favs.push(resSong(x)); saveFavs(); st.textContent = "★"; toast("애창곡에 넣었어요 ❀");
     return;
   }
-  const r = e.target.closest("[data-res]"); if (r) play(resSong(lastResults[+r.dataset.res]));
+  const r = e.target.closest("[data-res]"); if (!r) return;
+  const x = lastResults[+r.dataset.res];
+  if (x.ext) { openYouTube(x.id); return; }
+  play(resSong(x));
 });
 
 // ---------- 노래 부르기 ----------
@@ -393,8 +414,9 @@ function onState(ev) {
 function onErr(ev) {
   tthLog.push("error " + ev.data + " " + (yt.getVideoData ? yt.getVideoData().video_id : ""));
   if (altQ.length) { yt.loadVideoById(altQ.shift()); return; }
-  toast("이 영상은 앱에서 틀 수 없어요. 다른 곡을 골라 주세요.", 3200);
+  const s = song;
   finishSong(false, true);
+  showBlocked(s, s && s.v);   // 유튜브 앱으로 열기 / 다른 곡 고르기
 }
 $("#tapPlay").addEventListener("click", () => { $("#tapPlay").hidden = true; if (yt && yt.playVideo) yt.playVideo(); });
 $("#stopBtn").addEventListener("click", () => finishSong(false));
