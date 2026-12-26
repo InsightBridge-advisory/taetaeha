@@ -375,7 +375,11 @@ function play(s) {
     cheerT = setTimeout(startVideo, 2000);
   } else startVideo();
 }
-$("#cheer").addEventListener("click", () => { if (cur === "cheer") { clearTimeout(cheerT); startVideo(); } });
+$("#cheer").addEventListener("click", e => {
+  if (cur !== "cheer") return;
+  if (e.target.closest("#cheerExit")) { finishSong(false); return; }
+  clearTimeout(cheerT); startVideo();
+});
 
 function startVideo() {
   clearTimeout(cheerT);
@@ -420,6 +424,7 @@ function onErr(ev) {
 }
 $("#tapPlay").addEventListener("click", () => { $("#tapPlay").hidden = true; if (yt && yt.playVideo) yt.playVideo(); });
 $("#stopBtn").addEventListener("click", () => finishSong(false));
+$("#exitBtn").addEventListener("click", () => finishSong(false));
 // 간주 점프: 간주 위치 정보가 없어 누를 때마다 10초씩 앞으로(지나치면 ⏪ 10초)
 function seekBy(sec, btn) {
   if (!yt || !yt.getCurrentTime || !startedAt) return;
