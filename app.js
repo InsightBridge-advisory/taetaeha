@@ -15,7 +15,8 @@ let favs = store.get("favs", null) || clone(window.DEFAULT_FAVS);
 let settings = Object.assign({ cheer: true, clap: true, carol: true }, store.get("settings", {}));
 let recent = store.get("recent", []);
 let apiKey = store.get("apikey", "");
-let cache = store.get("cache", {});
+let cache = store.get("cache2", {});   // 12.26 검색 방식 바꿈 — 예전 기억(cache)은 쓰지 않는다
+try { localStorage.removeItem("tth_cache"); } catch (e) {}
 const saveFavs = () => store.set("favs", favs);
 const saveSettings = () => store.set("settings", settings);
 
@@ -250,18 +251,31 @@ async function ytSearch(query, meta) {
   }
   box.innerHTML = `<div class="empty">노래방 영상을 찾는 중…</div>`;
   try {
-    const u = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=8&regionCode=KR&relevanceLanguage=ko&q="
-      + encodeURIComponent(query + " 노래방") + "&key=" + encodeURIComponent(apiKey);
-    const r = await fetch(u); const j = await r.json();
-    if (j.error) throw new Error(j.error.message || "검색 오류");
-    // TJ노래방 공식 채널 영상은 다른 앱에서 재생이 막혀 있어(오류 150) 뺀다
-    const list = (j.items || []).filter(x => x.id && x.id.videoId && !/TJ노래방|TJ Karaoke/i.test(x.snippet.channelTitle + " " + x.snippet.title)).map(x => ({
-      id: x.id.videoId, title: decode(x.snippet.title), ch: decode(x.snippet.channelTitle),
-      th: (x.snippet.thumbnails.medium || x.snippet.thumbnails.default || {}).url || ""
-    }));
-    cache[ckey] = list;
-    const keys = Object.keys(cache); if (keys.length > 150) delete cache[keys[0]];
-    store.set("cache", cache);
+    // TJ노래방 공식 채널·금영 'KY ENTERTAINMENT' 판은 다른 앱에서 재생이 막혀 있어(오류 150) 뺀다
+    const BLOCK = /TJ노래방|TJ Karaoke|TJ KARAOKE|KY ENTERTAINMENT/i;
+    const seen = new Set(), list = [];
+    const ask = async q => {
+      const u = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=25&regionCode=KR&q="
+        + encodeURIComponent(q) + "&key=" + encodeURIComponent(apiKey);
+      const r = await fetch(u); const j = await r.json();
+      if (j.error) throw new Error(j.error.message || "검색 오류");
+      (j.items || []).forEach(x => {
+        if (!x.id || !x.id.videoId || seen.has(x.id.videoId)) return;
+        if (BLOCK.test(x.snippet.channelTitle + " " + x.snippet.title)) return;
+        seen.add(x.id.videoId);
+        list.push({ id: x.id.videoId, title: decode(x.snippet.title), ch: decode(x.snippet.channelTitle),
+          th: (x.snippet.thumbnails.medium || x.snippet.thumbnails.default || {}).url || "" });
+      });
+    };
+    await ask(query + " 노래방");
+    if (list.length < 3) await ask(query + " 금영 노래방");
+    if (list.length < 3) await ask(query + " MR 가사");
+    list.splice(12);
+    if (list.length) {   // 빈 결과는 기억하지 않는다
+      cache[ckey] = list;
+      const keys = Object.keys(cache); if (keys.length > 150) delete cache[keys[0]];
+      store.set("cache2", cache);
+    }
     renderResults(list);
   } catch (err) {
     box.innerHTML = `<div class="empty">지금은 찾지 못했어요.<br><small>${esc(err.message)}</small>
