@@ -301,7 +301,8 @@ window.onYouTubeIframeAPIReady = () => {
   ytReady = true;
   yt = new YT.Player("yt", {
     width: "100%", height: "100%",
-    playerVars: { playsinline: 1, rel: 0, fs: 0, modestbranding: 1, iv_load_policy: 3, controls: 1 },
+    // 유튜브 자체 조작 막대는 숨기고(controls 0) 앱 버튼(간주 점프·잠깐·노래 끝)으로 조작한다
+    playerVars: { playsinline: 1, rel: 0, fs: 0, modestbranding: 1, iv_load_policy: 3, controls: 0, disablekb: 1 },
     events: {
       onReady: () => { ytPlayerOK = true; if (wantId) { const v = wantId; wantId = null; if (cur === "player") yt.loadVideoById(v); } },
       onStateChange: onState,
@@ -346,6 +347,9 @@ function startVideo() {
   if (finishing) return;
   show("player", cur !== "cheer");
   $("#tapPlay").hidden = true;
+  $("#pTitle").textContent = song.t; $("#pArtist").textContent = song.a || "";
+  $("#pFace").dataset.slot = KIDS[Math.floor(Math.random() * 3)].k; applyPhotos();
+  $("#pauseBtn").textContent = "❚❚ 잠깐";
   sawLoading = false;
   if (ytPlayerOK) yt.loadVideoById(song.v); else wantId = song.v;
   clearTimeout(tapT);
@@ -361,7 +365,8 @@ let sawLoading = false;   // 불러오는 중(3)이 한 번이라도 오면 광�
 function onState(ev) {
   tthLog.push("state " + ev.data);
   if (ev.data === 3) { sawLoading = true; $("#tapPlay").hidden = true; }
-  if (ev.data === 1) { if (!startedAt) startedAt = Date.now(); $("#tapPlay").hidden = true; }
+  if (ev.data === 1) { if (!startedAt) startedAt = Date.now(); $("#tapPlay").hidden = true; $("#pauseBtn").textContent = "❚❚ 잠깐"; }
+  if (ev.data === 2) $("#pauseBtn").textContent = "▶ 계속";
   if (ev.data === 0 && cur === "player") finishSong(true);
 }
 function onErr(ev) {
@@ -372,6 +377,20 @@ function onErr(ev) {
 }
 $("#tapPlay").addEventListener("click", () => { $("#tapPlay").hidden = true; if (yt && yt.playVideo) yt.playVideo(); });
 $("#stopBtn").addEventListener("click", () => finishSong(false));
+// 간주 점프: 간주 위치 정보가 없어 누를 때마다 10초씩 앞으로(지나치면 ⏪ 10초)
+function seekBy(sec, btn) {
+  if (!yt || !yt.getCurrentTime || !startedAt) return;
+  const d = yt.getDuration() || 0, t = Math.max(0, yt.getCurrentTime() + sec);
+  if (d && t > d - 3) return;
+  yt.seekTo(t, true);
+  btn.classList.add("done"); clearTimeout(btn._t); btn._t = setTimeout(() => btn.classList.remove("done"), 400);
+}
+$("#jumpBtn").addEventListener("click", e => seekBy(10, e.currentTarget));
+$("#backBtn").addEventListener("click", e => seekBy(-10, e.currentTarget));
+$("#pauseBtn").addEventListener("click", () => {
+  if (!yt || !yt.getPlayerState) return;
+  if (yt.getPlayerState() === 1) yt.pauseVideo(); else yt.playVideo();
+});
 document.addEventListener("fullscreenchange", () => {
   if (!document.fullscreenElement && cur === "player" && !finishing) finishSong(false);
 });
@@ -379,6 +398,9 @@ document.addEventListener("fullscreenchange", () => {
 function finishSong(ended, failed) {
   if (finishing) return; finishing = true;
   clearTimeout(cheerT); clearTimeout(tapT); wantId = null;
+  let ratio = ended ? 1 : 0;
+  try { if (!ended && startedAt && yt.getDuration && yt.getDuration() > 0) ratio = Math.min(1, yt.getCurrentTime() / yt.getDuration()); } catch (e) {}
+  playRatio = ratio;
   try { yt && yt.stopVideo && yt.stopVideo(); } catch (e) {}
   leaveFull();
   const played = startedAt ? (Date.now() - startedAt) / 1000 : 0;
@@ -390,11 +412,15 @@ function finishSong(ended, failed) {
 }
 
 // ---------- 점수: 손주 셋이 각각 주고 평균 ----------
+// 마이크를 쓰지 않아 노래를 불렀는지는 알 수 없다. 끝까지 부른 정도로 기준을 잡고, 손주마다 조금씩 다르게 준다.
+let playRatio = 1;
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 function showScore() {
   show("score");
   $("#scoreSong").textContent = song ? `‘${song.t}’` : "";
   const rows = $$("#scoreRows .sc");
-  const vals = KIDS.map(() => 88 + Math.floor(Math.random() * 13));
+  const base = playRatio >= 0.9 ? rnd(76, 90) : playRatio >= 0.5 ? rnd(68, 80) : rnd(58, 70);
+  const vals = KIDS.map(() => Math.min(99, Math.max(50, base + rnd(-6, 7))));
   rows.forEach(r => { r.classList.remove("show"); r.querySelector(".v").textContent = ""; });
   $("#avg").textContent = ""; $("#scoreMsg").textContent = "";
   rows.forEach((r, i) => setTimeout(() => {
@@ -407,7 +433,8 @@ function showScore() {
     let n = 0; const iv = setInterval(() => { n += 4; if (n >= avg) { n = avg; clearInterval(iv); } $("#avg").textContent = n; }, 30);
     const top = ["할머니, 가수 데뷔하셔도<br>되겠어요!", "와! 우리 할머니가<br>최고 가수예요!", "할머니 노래에<br>마음이 따뜻해져요!"];
     const mid = ["할머니 노래<br>또 듣고 싶어요!", "멋진 노래<br>고마워요, 할머니!", "한 곡 더 불러 주세요!"];
-    const pickM = avg >= 95 ? top : mid;
+    const low = ["할머니, 끝까지<br>한 번 더 불러 주세요!", "다음 곡은 더 신나게<br>불러 주세요!"];
+    const pickM = avg >= 88 ? top : avg >= 75 ? mid : low;
     $("#scoreMsg").innerHTML = pickM[Math.floor(Math.random() * pickM.length)];
     if (settings.clap) clap();
   }, 500 + 3 * 800);

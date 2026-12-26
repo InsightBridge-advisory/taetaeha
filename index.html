@@ -4,11 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#F07A6A">
+<meta name="application-name" content="태태하 노래방">
+<meta name="apple-mobile-web-app-title" content="태태하 노래방">
 <title>태태하 노래방</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -81,9 +82,18 @@
 
 <!-- ⑥ 노래 -->
 <section id="player" class="screen">
-  <div id="ytWrap"><div id="yt"></div></div>
-  <div class="side">
-    <button id="stopBtn" class="stop">■<br>노래<br>끝</button>
+  <div id="ytWrap"><div class="ytbox"><div id="yt"></div></div></div>
+  <div class="pside">
+    <div class="pinfo">
+      <div class="face ph" id="pFace" data-slot="taeo"></div>
+      <div class="pmeta"><div class="hd ptitle" id="pTitle"></div><div class="partist" id="pArtist"></div></div>
+    </div>
+    <button id="jumpBtn" class="pbtn">▶▶ 간주 점프<small>누를 때마다 10초 앞으로</small></button>
+    <div class="prow">
+      <button id="backBtn" class="pbtn s">◀◀ 10초</button>
+      <button id="pauseBtn" class="pbtn s">❚❚ 잠깐</button>
+    </div>
+    <button id="stopBtn" class="pbtn stop">■ 노래 끝</button>
   </div>
   <button id="tapPlay" class="tap-play" hidden>▶ 눌러서 시작</button>
 </section>
