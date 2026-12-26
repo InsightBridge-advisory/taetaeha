@@ -346,17 +346,21 @@ function startVideo() {
   if (finishing) return;
   show("player", cur !== "cheer");
   $("#tapPlay").hidden = true;
+  sawLoading = false;
   if (ytPlayerOK) yt.loadVideoById(song.v); else wantId = song.v;
   clearTimeout(tapT);
   tapT = setTimeout(() => {
     if (cur !== "player" || startedAt) return;
     if (!ytPlayerOK) { toast("인터넷 연결을 확인해 주세요", 3000); finishSong(false, true); return; }
-    $("#tapPlay").hidden = false;
-  }, ytPlayerOK ? 4000 : 15000);
+    // 자동 재생이 막혀 아무 움직임이 없을 때만(광고가 도는 중이면 띄우지 않음)
+    if (!sawLoading) $("#tapPlay").hidden = false;
+  }, ytPlayerOK ? 5000 : 15000);
 }
 window.tthLog = [];
+let sawLoading = false;   // 불러오는 중(3)이 한 번이라도 오면 광고·영상이 도는 중 → [눌러서 시작]을 띄우지 않는다
 function onState(ev) {
   tthLog.push("state " + ev.data);
+  if (ev.data === 3) { sawLoading = true; $("#tapPlay").hidden = true; }
   if (ev.data === 1) { if (!startedAt) startedAt = Date.now(); $("#tapPlay").hidden = true; }
   if (ev.data === 0 && cur === "player") finishSong(true);
 }
