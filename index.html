@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F07A6A">
+<title>태태하 노래방</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ① 시작 -->
+<section id="splash" class="screen on">
+  <div class="splash-bg ph" data-slot="three"></div>
+  <div class="splash-in">
+    <div class="chip" id="splashChip">12월 30일 · 오늘의 주인공</div>
+    <div class="hd splash-t">할머니,<br>생신 축하드려요!</div>
+    <div class="splash-s"><b>태</b>오 · <b>태</b>이 · <b>하</b>준이가 드려요</div>
+    <button class="btn" id="splashGo">노래 부르러 가기 ♪</button>
+  </div>
+</section>
+
+<!-- ② 첫 화면 -->
+<section id="home" class="screen">
+  <div class="scroll">
+    <div class="topbar">
+      <div class="hd title">태태하 노래방</div>
+      <button class="gear" id="gear" aria-label="설정(길게 누르기)">⚙</button>
+    </div>
+    <div class="banner ph" data-slot="family"><div class="in hd" id="bannerText">할머니 노래가<br>제일 좋아요!</div></div>
+    <div class="kids">
+      <div class="kid"><div class="face ph" data-slot="taeo"></div><b>태오</b></div>
+      <div class="kid"><div class="face ph" data-slot="taei"></div><b>태이</b></div>
+      <div class="kid"><div class="face ph" data-slot="hajun"></div><b>하준</b></div>
+    </div>
+    <button class="search" id="openSearch">🔍 <span>노래 제목이나 가수</span></button>
+    <div class="sec hd">❀ 할머니 애창곡</div>
+    <div id="favList"></div>
+    <div id="carolBox">
+      <div class="sec hd" style="margin-top:10px">🎄 크리스마스 캐롤</div>
+      <div id="carolList" class="chips"></div>
+    </div>
+    <div id="recentBox" hidden>
+      <div class="sec hd" style="margin-top:14px">♪ 최근 부른 노래</div>
+      <div id="recentList" class="chips"></div>
+    </div>
+    <div style="height:30px"></div>
+  </div>
+</section>
+
+<!-- ③④ 검색 -->
+<section id="search" class="screen">
+  <div class="searchbar">
+    <button class="back" data-go="home" aria-label="뒤로">‹</button>
+    <div class="search on">
+      🔍 <input id="q" type="search" placeholder="노래 제목이나 가수" autocomplete="off" enterkeyhint="search">
+      <button id="qClear" class="x" aria-label="지우기">✕</button>
+    </div>
+  </div>
+  <div class="scroll" id="searchBody">
+    <div id="sug" class="sug"></div>
+    <div id="results"></div>
+  </div>
+</section>
+
+<!-- ⑤ 응원 -->
+<section id="cheer" class="screen">
+  <div class="cheer-in">
+    <div class="face big ph" id="cheerFace" data-slot="taei"></div>
+    <div>
+      <div class="hd cheer-who" id="cheerWho">태이 응원</div>
+      <div class="hd cheer-msg" id="cheerMsg">할머니 화이팅!</div>
+      <div class="cheer-s">곧 노래가 시작돼요 · 누르면 바로 시작</div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 노래 -->
+<section id="player" class="screen">
+  <div id="ytWrap"><div id="yt"></div></div>
+  <div class="side">
+    <button id="stopBtn" class="stop">■<br>노래<br>끝</button>
+  </div>
+  <button id="tapPlay" class="tap-play" hidden>▶ 눌러서 시작</button>
+</section>
+
+<!-- ⑦ 점수 -->
+<section id="score" class="screen">
+  <div class="scroll">
+    <div style="text-align:center"><span class="chip">손주들이 주는 점수</span></div>
+    <div class="hd score-song" id="scoreSong"></div>
+    <div id="scoreRows">
+      <div class="sc"><div class="face ph" data-slot="taeo"></div><div class="n hd">태오</div><div class="v"></div></div>
+      <div class="sc"><div class="face ph" data-slot="taei"></div><div class="n hd">태이</div><div class="v"></div></div>
+      <div class="sc"><div class="face ph" data-slot="hajun"></div><div class="n hd">하준</div><div class="v"></div></div>
+    </div>
+    <div class="avg-l">평균 점수</div>
+    <div class="score-big" id="avg"></div>
+    <div class="hd score-msg" id="scoreMsg"></div>
+    <button class="btn" data-go="home" style="margin-top:18px;width:100%">다음 노래</button>
+  </div>
+</section>
+
+<!-- ⑨ 설정 -->
+<section id="settings" class="screen">
+  <div class="scroll">
+    <div class="topbar"><button class="back" data-go="home">‹</button><div class="hd title">설정</div></div>
+    <div class="note">⚙를 길게 누르면 열려요(실수로 안 들어가게)</div>
+    <label class="opt">손주 응원 (노래 전 2초)<input type="checkbox" id="setCheer"><i class="tg"></i></label>
+    <label class="opt">박수 소리<input type="checkbox" id="setClap"><i class="tg"></i></label>
+    <label class="opt">캐롤 칸 보이기<input type="checkbox" id="setCarol"><i class="tg"></i></label>
+    <button class="opt" data-go="favedit">애창곡 고치기 (순서·빼기)<span>›</span></button>
+    <button class="opt" data-go="addlink">곡 넣기 (유튜브 링크)<span>›</span></button>
+    <button class="opt" data-go="photos">사진 바꾸기<span>›</span></button>
+    <button class="opt" data-go="apikey">검색 키 (YouTube API)<span id="keyState"></span></button>
+    <div class="note" style="margin-top:14px">태태하 노래방 · 2026.12 · 손주 태오·태이·하준</div>
+  </div>
+</section>
+
+<!-- ⑧ 사진 바꾸기 -->
+<section id="photos" class="screen">
+  <div class="scroll">
+    <div class="topbar"><button class="back" data-go="settings">‹</button><div class="hd title">사진 바꾸기</div></div>
+    <div class="note" id="photoNote">칸을 누르면 사진첩에서 고를 수 있어요. 바꾼 사진은 이 폰 안에만 저장돼요.</div>
+    <div class="pick">
+      <button data-pick="taeo"><div class="ph" data-slot="taeo"></div><span>태오</span></button>
+      <button data-pick="taei"><div class="ph" data-slot="taei"></div><span>태이</span></button>
+      <button data-pick="hajun"><div class="ph" data-slot="hajun"></div><span>하준</span></button>
+      <button data-pick="family"><div class="ph" data-slot="family"></div><span>가족</span></button>
+      <button data-pick="three"><div class="ph" data-slot="three"></div><span>손주 셋</span></button>
+    </div>
+    <input type="file" id="fileIn" accept="image/*" hidden>
+    <button class="btn2" id="photoReset" style="width:100%;margin-top:10px">↺ 처음 그림으로 되돌리기</button>
+    <button class="btn" data-go="settings" style="width:100%;margin-top:10px">완료</button>
+  </div>
+</section>
+
+<!-- ⑩ 애창곡 고치기 -->
+<section id="favedit" class="screen">
+  <div class="scroll">
+    <div class="topbar"><button class="back" data-go="settings">‹</button><div class="hd title">애창곡 고치기</div></div>
+    <div class="note">▲▼로 순서를 바꾸고, 빼기로 목록에서 뺍니다.</div>
+    <div id="editList"></div>
+    <button class="btn2" data-go="search" style="width:100%;margin-top:8px">+ 검색해서 넣기</button>
+    <button class="btn2" id="favReset" style="width:100%;margin-top:8px">↺ 처음 목록으로</button>
+  </div>
+</section>
+
+<!-- 곡 넣기 (링크) -->
+<section id="addlink" class="screen">
+  <div class="scroll">
+    <div class="topbar"><button class="back" data-go="settings">‹</button><div class="hd title">곡 넣기</div></div>
+    <div class="note">유튜브 앱에서 노래방 영상의 [공유 → 링크 복사]를 한 뒤 붙여 넣으세요.<br>※ TJ노래방 채널 영상은 앱 안에서 안 나와요. 금영(KY) 노래방 영상을 쓰세요.</div>
+    <div class="field"><label>유튜브 링크</label><input id="linkUrl" placeholder="https://youtu.be/..."></div>
+    <div class="field"><label>노래 제목</label><input id="linkTitle" placeholder="예: 만남"></div>
+    <div class="field"><label>가수</label><input id="linkArtist" placeholder="예: 노사연"></div>
+    <div id="linkMsg" class="note"></div>
+    <button class="btn" id="linkAdd" style="width:100%">애창곡에 넣기</button>
+  </div>
+</section>
+
+<!-- 검색 키 -->
+<section id="apikey" class="screen">
+  <div class="scroll">
+    <div class="topbar"><button class="back" data-go="settings">‹</button><div class="hd title">검색 키</div></div>
+    <div class="note">YouTube Data API 키를 넣으면 앱 안에서 노래방 영상을 바로 찾습니다. 키는 이 폰 안에만 저장돼요. 키가 없어도 애창곡·캐롤과 링크로 넣은 곡은 그대로 부를 수 있어요.</div>
+    <div class="field"><label>API 키</label><input id="keyIn" type="password" autocomplete="off" placeholder="AIza..."></div>
+    <div id="keyMsg" class="note"></div>
+    <button class="btn" id="keySave" style="width:100%">저장하고 시험하기</button>
+    <button class="btn2" id="keyDel" style="width:100%;margin-top:8px">키 지우기</button>
+  </div>
+</section>
+
+<div id="toast"></div>
+
+<script src="songs.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

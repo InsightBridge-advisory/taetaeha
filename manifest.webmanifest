@@ -1,0 +1,17 @@
+{
+  "name": "태태하 노래방",
+  "short_name": "태태하",
+  "description": "태오·태이·하준이가 할머니께 드리는 노래방",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFE8E4",
+  "theme_color": "#F07A6A",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
